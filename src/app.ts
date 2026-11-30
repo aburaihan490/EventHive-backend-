@@ -1,24 +1,27 @@
-import cors from 'cors';
+// import cors from 'cors';
+import cookieParser from 'cookie-parser';
 import express, {
     type Application,
     type Request,
     type Response,
 } from 'express';
+import authRouter from './modules/auth/auth.route';
+import globalErrorHandler from './middleware/error.middleware';
+import eventRouter from './modules/event/event.route';
 
 const app: Application = express();
 
 // app.use(cors(corsOptions));
-// app.use(cookieParser());
+app.use(cookieParser());
 app.use(express.json());
-app.use(express.text());
+// app.use(express.text());
 app.use(express.urlencoded({ extended: true }));
 
-app.get('/', (req: Request, res: Response) => {
-    return res.status(200).json({
-        success: true,
-        message: 'This is root route',
-        author: 'PH',
-    });
-});
+app.use('/api/v1/auth', authRouter);
+app.use('/api/v1/events', eventRouter);
+app.use('/api/v1/bookings', eventRouter);
+
+// Global Error Handling Middleware
+app.use(globalErrorHandler);
 
 export default app;
