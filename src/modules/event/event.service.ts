@@ -124,20 +124,42 @@ const update_event_from_db = async (
         throw new AppError('You are not authorized to update this event', 403);
     }
 
+    const bookingResult = await pool.query(
+        `
+            SELECT COALESCE(SUM(tickets_booked), 0) AS sold FROM bookings WHERE event_id = $1 AND status = $2
+        `,
+        [eventId, 'confirmed'],
+    );
+
+    const sold = Number(bookingResult.rows[0].sold);
+
+    // Check whether new seats are less than sold tickets
+    const newTotalSeats = total_seats ?? event.total_seats;
+
+    if (newTotalSeats < sold) {
+        throw new AppError(
+            'Total seats cannot be less than already sold tickets',
+            400,
+        );
+    }
+
+    const availableSeats = newTotalSeats - sold;
+
     const result = await pool.query(
         `
     UPDATE events
     SET
-      title = COALESCE($1, title),
-      description = COALESCE($2, description),
-      category = COALESCE($3, category),
-      date = COALESCE($4, date),
-      location = COALESCE($5, location),
-      total_seats = COALESCE($6, total_seats),
-      price = COALESCE($7, price),
-      updated_at = NOW()
-    WHERE id = $8
-      AND organizer_id = $9
+        title = COALESCE($1, title),
+        description = COALESCE($2, description),
+        category = COALESCE($3, category),
+        date = COALESCE($4, date),
+        location = COALESCE($5, location),
+        total_seats = COALESCE($6, total_seats),
+        available_seats = $7,
+        price = COALESCE($8, price),
+        updated_at = NOW()
+    WHERE id = $9
+    AND organizer_id = $10
     RETURNING *
     `,
         [
@@ -147,11 +169,14 @@ const update_event_from_db = async (
             date ?? null,
             location ?? null,
             total_seats ?? null,
+            availableSeats,
             price ?? null,
             eventId,
             organizerId,
         ],
     );
+
+    return result;
 };
 
 // delete event
@@ -177,12 +202,12 @@ const delete_event = async (eventId: string, organizerId: string) => {
     // 3. Check confirmed bookings
     const bookingResult = await pool.query(
         `
-        SELECT id FROM bookings
+        SELECT *
+        FROM bookings
         WHERE event_id = $1
-        AND status = 'confirmed'
-        LIMIT 1
+        AND status = $2
         `,
-        [eventId],
+        [eventId, 'confirmed'],
     );
 
     if (bookingResult.rows.length > 0) {
@@ -193,9 +218,17 @@ const delete_event = async (eventId: string, organizerId: string) => {
     }
 
     // 4. Delete event
-    await pool.query(`DELETE FROM events WHERE id = $1`, [eventId]);
+    const result = await pool.query(
+        `
+        DELETE FROM events
+        WHERE id = $1
+        AND organizer_id = $2
+        RETURNING *
+        `,
+        [eventId, organizerId],
+    );
 
-    return null;
+    return result.rows[0] && null;
 };
 
 export const eventsService = {

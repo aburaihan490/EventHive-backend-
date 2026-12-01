@@ -62,6 +62,14 @@ const event_update = asyncHandler(async (req: Request, res: Response) => {
         req?.params?.id as string,
         req.user?.id,
     );
+
+    // console.log('update', result);
+    sendResponse(res, {
+        statusCode: 200,
+        success: true,
+        message: 'Event updated successfully',
+        data: result.rows[0],
+    });
 });
 
 // delete event
@@ -70,6 +78,14 @@ const delete_event = asyncHandler(async (req: Request, res: Response) => {
         req?.params?.id as string,
         req.user?.id,
     );
+    console.log(result);
+
+    sendResponse(res, {
+        statusCode: 200,
+        success: true,
+        message: 'Event deleted successfully',
+        data: result,
+    });
 });
 
 export const eventController = {

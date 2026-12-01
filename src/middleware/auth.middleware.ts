@@ -60,10 +60,14 @@ const auth = (...roles: Role[]) => {
 
             const currentUser = user.rows[0];
 
+            // console.log('Allowed Roles:', roles);
+            // console.log('Database User Role:', currentUser.role);
+            // console.log('JWT Role:', decoded.role);
+
             // 403 - Insufficient permission
             if (roles.length && !roles.includes(currentUser.role)) {
                 throw new AppError(
-                    'Forbidden: Only organizers can access this resource',
+                    'Forbidden: You do not have permission to access this resource',
                     403,
                 );
             }
