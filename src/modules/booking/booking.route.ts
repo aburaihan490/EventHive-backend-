@@ -9,5 +9,10 @@ bookingRouter.post(
     auth('attendee', 'organizer'),
     bookingController.create_booking,
 );
+bookingRouter.get(
+    '/',
+    auth('attendee', 'organizer'),
+    bookingController.all_booking_user,
+);
 
 export default bookingRouter;

@@ -19,6 +19,12 @@ const create_booking = asyncHandler(async (req: Request, res: Response) => {
     });
 });
 
+const all_booking_user = asyncHandler(async (req: Request, res: Response) => {
+    const result = await bookingServices.get_from_Db(req.user?.id);
+    console.log(result);
+});
+
 export const bookingController = {
     create_booking,
+    all_booking_user,
 };

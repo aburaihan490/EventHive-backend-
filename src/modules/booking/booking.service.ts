@@ -90,6 +90,28 @@ const booking_into_db = async (payload: BookingPayload, attendeeId: string) => {
     }
 };
 
+const get_from_Db = async (userId: string) => {
+    const bookingResult = await pool.query(
+        `
+            SELECT * FROM bookings WHERE attendee_id = $1
+        `,
+        [userId],
+    );
+
+    const eventIds = [...new Set(bookingResult.rows.map((b) => b.event_id))];
+    const eventResult = await pool.query(
+        `
+      SELECT id, title, date, location
+      FROM events
+      WHERE id = ANY($1)
+    `,
+        [eventIds],
+    );
+
+    // return result.rows;
+};
+
 export const bookingServices = {
     booking_into_db,
+    get_from_Db,
 };
